@@ -43,8 +43,8 @@ options:
       - Droplet attributes to include as host variables.
       - Consult the API documentation U(https://docs.digitalocean.com/reference/api/api-reference/#operation/droplets_create) for attribute examples.
       - |
-        Note: The C(tags) attribute will be automatically renamed to C(do_tags) to avoid
-        conflicting with Ansible's reserved C(tags) variable used for task tagging.
+        Note: The C(tags) and C(name) attributes will be automatically renamed to C(do_tags)
+        and C(do_name) to avoid conflicting with Ansible's reserved variable names.
     type: list
     elements: str
     required: false
@@ -101,6 +101,7 @@ cache_timeout: 300
 #
 attributes:
   - id
+  - name
   - memory
   - vcpus
   - disk
@@ -203,6 +204,11 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
         "cloud.yml",
         "droplets.yml",
     )
+    # Variables that would be prefixed with 'do_' to avoid ansible reserved names
+    ANSIBLE_RESERVED_NAMES = (
+        "tags",
+        "name",
+    )
 
     def verify_file(self, path):
         valid = False
@@ -294,8 +300,11 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
             for k, v in droplet.items():
                 attributes = self.config.get("attributes", [])
                 if k in attributes:
-                    # Rename 'tags' to 'do_tags' to avoid Ansible reserved variable name
-                    var_name = "do_tags" if k == "tags" else k
+                    # Rename to avoid Ansible reserved variable name
+                    if k in InventoryModule.ANSIBLE_RESERVED_NAMES:
+                        var_name = f"do_{k}"
+                    else:
+                        var_name = k
                     filter_vars[var_name] = v
 
             # Apply client-side filters BEFORE adding to inventory
@@ -308,7 +317,11 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
             for k, v in droplet.items():
                 attributes = self.config.get("attributes", [])
                 if k in attributes:
-                    var_name = "do_tags" if k == "tags" else k
+                    # Rename to avoid Ansible reserved variable name
+                    if k in InventoryModule.ANSIBLE_RESERVED_NAMES:
+                        var_name = f"do_{k}"
+                    else:
+                        var_name = k
                     self.inventory.set_variable(host_name, var_name, v)
 
             host_vars = self.inventory.get_host(host_name).get_vars()
