@@ -1,0 +1,5 @@
+---
+breaking_changes:
+  - droplets inventory plugin - the C(name) attribute is now automatically renamed to C(do_name) when included in the C(attributes) list to avoid conflicting with Ansible's reserved C(name) variable. Users should update their inventory configurations to use C(do_name) in C(filters), C(keyed_groups), C(compose), and C(groups) sections (https://github.com/digitalocean/ansible-collection/pull/XXX).
+bugfixes:
+  - 'droplets inventory plugin - fixed warning "[WARNING]: Found variable using reserved name ''name''" by automatically renaming the C(name) attribute to C(do_name) to avoid conflicting with Ansible''s reserved variable name (https://github.com/digitalocean/ansible-collection/pull/XXX).'
